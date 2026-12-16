@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>친구와 체스</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 로비 -->
+<main id="lobby" class="screen">
+  <h1><span class="logo">♞</span> 친구와 체스</h1>
+  <p class="sub">서버 없이 친구와 바로 연결되는 온라인 체스</p>
+
+  <section class="card">
+    <label for="name">내 이름</label>
+    <input id="name" maxlength="16" placeholder="이름을 입력하세요" autocomplete="off">
+  </section>
+
+  <section class="card">
+    <h2>방 만들기</h2>
+    <div class="row">
+      <div>
+        <label for="optColor">내 색</label>
+        <select id="optColor">
+          <option value="r">랜덤</option>
+          <option value="w">백</option>
+          <option value="b">흑</option>
+        </select>
+      </div>
+      <div>
+        <label for="optTime">시간 (분+초 증가)</label>
+        <select id="optTime">
+          <option value="0+0">무제한</option>
+          <option value="1+0">1+0 불릿</option>
+          <option value="3+2">3+2 블리츠</option>
+          <option value="5+0">5+0 블리츠</option>
+          <option value="10+0" selected>10+0 래피드</option>
+          <option value="15+10">15+10 래피드</option>
+          <option value="30+0">30+0 클래식</option>
+        </select>
+      </div>
+    </div>
+    <button id="btnCreate" class="primary">방 만들기</button>
+  </section>
+
+  <section class="card">
+    <h2>방 참가</h2>
+    <div class="row">
+      <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" style="text-transform:uppercase">
+      <button id="btnJoin" class="primary">참가</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>한 기기에서 둘이 두기</h2>
+    <button id="btnLocal">로컬 대전 시작</button>
+  </section>
+
+  <p id="lobbyMsg" class="msg" role="alert"></p>
+  <p class="foot">방을 만든 사람의 브라우저가 서버 역할을 합니다. 방장이 탭을 닫으면 게임이 끝나니 닫지 마세요.</p>
+</main>
+
+<!-- 게임 -->
+<main id="game" class="screen" hidden>
+  <header class="topbar">
+    <div class="room">방 코드 <b id="roomCode">-----</b></div>
+    <div class="topbtns">
+      <button id="btnCopy" class="small">초대 링크 복사</button>
+      <button id="btnLeave" class="small danger">나가기</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="boardcol">
+      <div class="pbar" id="barTop"></div>
+      <div id="boardwrap">
+        <div id="board" aria-label="체스판"></div>
+        <div id="promo" class="overlay" hidden></div>
+        <div id="banner" class="overlay" hidden></div>
+      </div>
+      <div class="pbar" id="barBot"></div>
+    </section>
+
+    <aside class="side">
+      <div id="status" class="status"></div>
+      <div id="prompts"></div>
+
+      <div class="movesbox">
+        <div id="moves"></div>
+        <div class="nav">
+          <button id="nFirst" class="small" title="처음">⏮</button>
+          <button id="nPrev" class="small" title="이전 (←)">◀</button>
+          <button id="nNext" class="small" title="다음 (→)">▶</button>
+          <button id="nLast" class="small" title="현재">⏭</button>
+        </div>
+      </div>
+
+      <div class="actions" id="actions">
+        <button id="aDraw" class="small">무승부 제안</button>
+        <button id="aTake" class="small">무르기 요청</button>
+        <button id="aResign" class="small danger">기권</button>
+        <button id="aFlip" class="small">판 뒤집기</button>
+        <button id="aSound" class="small">소리 켬</button>
+        <button id="aClaim3" class="small gold" hidden>3회 동형 무승부 선언</button>
+        <button id="aClaim50" class="small gold" hidden>50수 무승부 선언</button>
+        <button id="aRematch" class="small primary" hidden>다시 하기</button>
+      </div>
+
+      <div class="chat" id="chatBox">
+        <div id="chatLog"></div>
+        <form id="chatForm">
+          <input id="chatInput" maxlength="200" placeholder="채팅" autocomplete="off">
+          <button class="small">전송</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="chess.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
