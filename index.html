@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>친구와 체스</title>
 <link rel="stylesheet" href="style.css">
@@ -10,8 +11,13 @@
 
 <!-- 로비 -->
 <main id="lobby" class="screen">
-  <h1><span class="logo">♞</span> 친구와 체스</h1>
-  <p class="sub">서버 없이 친구와 바로 연결되는 온라인 체스</p>
+  <div class="lobby-head">
+    <div class="checkstrip"></div>
+    <div class="pieces-row" aria-hidden="true">♜♞♝♛♚♝♞♜</div>
+    <h1>친구와 체스</h1>
+    <p class="sub">서버 없이 친구와 바로 연결되는 온라인 체스</p>
+    <div class="checkstrip"></div>
+  </div>
 
   <section class="card">
     <label for="name">내 이름</label>

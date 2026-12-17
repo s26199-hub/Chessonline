@@ -14,7 +14,15 @@
   const other = c => (c === 'w' ? 'b' : 'w');
   const COLOR_KO = { w: '백', b: '흑' };
   const GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
-  const glyph = t => GLYPH[t] + '︎';
+  const OUTLINE = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' };
+  const glyph = t => GLYPH[t] + '\uFE0E';
+  // 기물 = 채움 글자 + 윤곽 글자를 겹쳐서 그린다 (그림자에 의존하지 않아 기기별로 색이 변하지 않음)
+  function pieceEl(type, color, extra) {
+    const e = mk('span', 'pc ' + color + (extra ? ' ' + extra : ''));
+    e.appendChild(mk('span', 'fill', GLYPH[type] + '\uFE0E'));
+    e.appendChild(mk('span', 'line', OUTLINE[type] + '\uFE0E'));
+    return e;
+  }
   const REASON = {
     checkmate: '체크메이트', stalemate: '스테일메이트', insufficient: '기물 부족', fivefold: '5회 동형 반복',
     '75move': '75수 규칙', resign: '기권', timeout: '시간 초과', timeout_draw: '시간 초과 (상대 기물 부족)',
@@ -52,8 +60,8 @@
       this.onChange = null;           // save hook
       this.reset();
       if (hostRole === 'both') {
-        this.seats.w = { name: '백 (Player 1)', token, online: true, entry: null };
-        this.seats.b = { name: '흑 (Player 2)', token: token + '-b', online: true, entry: null };
+        this.seats.w = { name: 'Player 1', token, online: true, entry: null };
+        this.seats.b = { name: 'Player 2', token: token + '-b', online: true, entry: null };
       } else {
         this.seats[hostRole] = { name, token, online: false, entry: null };
       }
@@ -598,7 +606,7 @@
       if (live && S.targets.has(s)) { d.classList.add('tgt'); if (pos.board[s] || S.targets.get(s) === 'ep') d.classList.add('cp'); }
       const p = pos.board[s];
       if (p) {
-        const pc = mk('span', 'pc ' + Chess.colorOf(p), glyph(p.toUpperCase()));
+        const pc = pieceEl(p.toUpperCase(), Chess.colorOf(p));
         if (S.drag && S.drag.moved && S.drag.from === s) pc.classList.add('dragging');
         d.appendChild(pc);
       }
@@ -781,7 +789,7 @@
     const box = $('#promo'); box.innerHTML = '';
     const opts = mk('div', 'opts');
     for (const t of 'QRBN') {
-      const b = mk('button'); b.appendChild(mk('span', 'pc ' + color, glyph(t)));
+      const b = mk('button'); b.appendChild(pieceEl(t, color));
       b.onclick = () => { box.hidden = true; cb(t); };
       opts.appendChild(b);
     }
@@ -809,7 +817,7 @@
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
       d.moved = true;
       const p = S.game.board[d.from];
-      d.ghost = mk('span', 'pc ghost ' + Chess.colorOf(p), glyph(p.toUpperCase()));
+      d.ghost = pieceEl(p.toUpperCase(), Chess.colorOf(p), 'ghost');
       document.body.appendChild(d.ghost);
       const orig = boardEl.querySelector(`.sq[data-sq="${d.from}"] .pc`); if (orig) orig.classList.add('dragging');
     }
