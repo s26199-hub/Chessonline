@@ -8,6 +8,13 @@
 (() => {
   'use strict';
 
+  const VERSION = '1.4.0';
+  window.__chessLoaded = VERSION;      // index.html 의 버전 검사용
+  // 예상치 못한 오류는 화면에 보여준다 (콘솔을 못 여는 모바일에서도 원인 파악 가능)
+  window.addEventListener('error', ev => {
+    const m = document.getElementById('lobbyMsg'), t = '오류: ' + (ev.message || '알 수 없음');
+    if (m) m.textContent = t; try { console.error(ev.error || ev.message); } catch (e) { /* ignore */ }
+  });
   const $ = (s, r = document) => r.querySelector(s);
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
@@ -59,6 +66,7 @@
       this.seats = { w: { name: null, token: null, online: false, entry: null }, b: { name: null, token: null, online: false, entry: null } };
       this.entries = new Set();
       this.chat = [];
+      this.theme = { ui: 'midnight', board: 'green' };   // 방 테마 (방장이 바꾸면 모두에게 적용)
       this.onChange = null;           // save hook
       this.reset();
       if (hostRole === 'both') {
@@ -89,13 +97,14 @@
       this.rem = s.rem;
       this.turnStart = Date.now();
       this.chat = s.chat || [];
+      if (s.theme) this.theme = s.theme;
     }
 
     exportState() {
       return {
         tc: this.tc, hostRole: this.hostRole, hostToken: this.hostToken,
         seats: { w: { name: this.seats.w.name, token: this.seats.w.token }, b: { name: this.seats.b.name, token: this.seats.b.token } },
-        moves: this.moves, result: this.result, rem: { w: this.remaining('w'), b: this.remaining('b') }, chat: this.chat.slice(-50),
+        theme: this.theme, moves: this.moves, result: this.result, rem: { w: this.remaining('w'), b: this.remaining('b') }, chat: this.chat.slice(-50),
       };
     }
 
@@ -120,7 +129,7 @@
       return {
         t: 'state', you, tc: this.tc, moves: this.moves.slice(), turn: this.game.turn, started: this.started(),
         players: { w: { name: this.seats.w.name, online: this.seats.w.online }, b: { name: this.seats.b.name, online: this.seats.b.online } },
-        result: this.result, drawFrom: this.drawFrom, takebackFrom: this.takebackFrom,
+        theme: this.theme, result: this.result, drawFrom: this.drawFrom, takebackFrom: this.takebackFrom,
         clock: { w: this.remaining('w'), b: this.remaining('b'), running: this.running() },
         claim: this.claims(), spectators, rematch: [...this.rematch],
       };
@@ -195,6 +204,13 @@
         case 'takebackReply': return this.replyTakeback(entry, me, !!msg.ok);
         case 'claim': return this.claim(me, msg.kind);
         case 'rematch': return this.reqRematch(entry);
+        case 'theme':
+          if (entry.isHost || entry.role === 'both') {
+            if (['midnight', 'light', 'wood', 'forest'].includes(msg.ui) && ['green', 'blue', 'wood', 'violet'].includes(msg.board)) {
+              this.theme = { ui: msg.ui, board: msg.board }; this.broadcast();
+            }
+          }
+          break;
         case 'chat': {
           const text = clean(msg.text, 200);
           if (!text) return;
@@ -414,6 +430,7 @@
     const token = rid();
     const host = new Host({ tc: $('#optTime').value, hostRole, name, token });
     S.public = $('#optPublic').checked;
+    host.theme = { ui: document.documentElement.dataset.theme || 'midnight', board: document.documentElement.dataset.board || 'green' };
     attachHostUI(host, name, token);
     startHostPeer(newCode(), host);
     lobbyMsg('방을 만드는 중…');
@@ -421,7 +438,7 @@
 
   function attachHostUI(host, name, token) {
     S.mode = 'host'; S.host = host; S.leaving = false;
-    S.selfEntry = { role: 's', name, token, send: m => receive(m) };
+    S.selfEntry = { role: 's', name, token, isHost: true, send: m => receive(m) };
     host.onChange = () => {
       if (S.code) store.sset('chess-host', JSON.stringify({ code: S.code, public: S.public, ...host.exportState() }));
       if (S.public) Dir.setAnnounce(roomInfo());
@@ -526,7 +543,7 @@
     if (S.mode === 'guest') store.sdel('chess-token-' + S.code);
     store.sdel('chess-host');
     Dir.setAnnounce(null); Dir.need('host', false); S.public = false;
-    cleanupNet();
+    cleanupNet(); restoreOwnTheme();
     history.replaceState(null, '', location.pathname);
     gameEl.hidden = true; lobby.hidden = false; lobbyMsg(''); replay(lobby); showTab(S.tab || 'create');
     $('#chatLog').innerHTML = '';
@@ -557,6 +574,7 @@
       fens.push(g.fen());
     }
     S.game = g; S.plies = plies; S.fens = fens;
+    if (st.theme) syncRoomTheme(st.theme);
     S.clockBase = { w: st.clock.w, b: st.clock.b, running: st.clock.running, turn: st.turn, at: performance.now() };
     if (st.moves.length !== prevLen) {
       S.view = null; S.sel = null; S.targets = new Map();
@@ -801,16 +819,20 @@
     render();
   }
 
+  // 프로모션 선택창. 터치에서는 기물을 놓은 그 탭의 click 이 선택창에 떨어져
+  // 창이 닫히거나 엉뚱한 기물이 선택되므로, 열린 직후 0.35초 동안의 클릭은 무시한다.
   function showPromo(color, cb) {
     const box = $('#promo'); box.innerHTML = '';
+    const openedAt = performance.now();
+    const settled = () => performance.now() - openedAt > 350;
     const opts = mk('div', 'opts');
     for (const t of 'QRBN') {
-      const b = mk('button'); b.appendChild(pieceEl(t, color));
-      b.onclick = () => { box.hidden = true; cb(t); };
+      const b = mk('button'); b.appendChild(pieceEl(t, color)); b.title = { Q: '퀸', R: '룩', B: '비숍', N: '나이트' }[t];
+      b.onclick = e => { e.stopPropagation(); if (!settled()) return; box.hidden = true; cb(t); };
       opts.appendChild(b);
     }
     box.appendChild(opts);
-    box.onclick = e => { if (e.target === box) box.hidden = true; };
+    box.onclick = e => { if (e.target === box && settled()) box.hidden = true; };   // 바깥을 누르면 취소
     box.hidden = false;
   }
 
@@ -886,7 +908,7 @@
   $('#aTake').onclick = () => send({ t: 'takeback' });
   $('#aResign').onclick = () => { if (confirm('정말 기권할까요?')) send({ t: 'resign' }); };
   $('#aFlip').onclick = () => { S.flip = !S.flip; render(); };
-  $('#aTheme').onclick = () => { const i = (BOARDS.indexOf(document.documentElement.dataset.board) + 1) % BOARDS.length; applyBoard(BOARDS[i]); toast('보드 색: ' + BOARD_KO[BOARDS[i]]); };
+  $('#aTheme').onclick = () => { const i = (BOARDS.indexOf(document.documentElement.dataset.board) + 1) % BOARDS.length; applyBoard(BOARDS[i]); userPickedTheme(); toast('보드 색: ' + BOARD_KO[BOARDS[i]]); };
   $('#aSound').onclick = () => { S.sound = !S.sound; store.set('chess-sound', S.sound ? 'on' : 'off'); renderActions(); };
   $('#aClaim3').onclick = () => send({ t: 'claim', kind: 'threefold' });
   $('#aClaim50').onclick = () => send({ t: 'claim', kind: '50move' });
@@ -968,11 +990,51 @@
    * ===================================================================== */
   const BOARDS = ['green', 'blue', 'wood', 'violet'];
   const BOARD_KO = { green: '그린', blue: '블루', wood: '우드', violet: '바이올렛' };
-  function applyBoard(name) {
+  function applyBoard(name, persist = true) {
     if (!BOARDS.includes(name)) name = 'green';
-    document.documentElement.dataset.board = name; store.set('chess-board', name);
+    document.documentElement.dataset.board = name; if (persist) store.set('chess-board', name);
   }
   applyBoard(store.get('chess-board'));
+
+  /* ---------- UI 테마 + 오른쪽 아래 버전 표시 ---------- */
+  const THEMES = { midnight: '미드나이트', light: '라이트', wood: '우드', forest: '포레스트' };
+  const THEME_BAR = { midnight: '#0b0f15', light: '#e9eef5', wood: '#1b1109', forest: '#08130e' };
+  function applyTheme(name, animate, persist = true) {
+    if (!THEMES[name]) name = 'midnight';
+    const root = document.documentElement;
+    if (animate && !REDUCED) { root.classList.add('theming'); setTimeout(() => root.classList.remove('theming'), 500); }
+    root.dataset.theme = name; if (persist) store.set('chess-ui-theme', name);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_BAR[name];
+    document.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.theme === name));
+  }
+  // 방 테마: 방장이 고른 UI 테마/보드 색을 참가자 화면에도 적용한다.
+  // 참가자가 직접 바꾸면 그 사람 화면은 본인 선택이 우선하고, 방을 나가면 각자 저장된 설정으로 돌아간다.
+  function userPickedTheme() {
+    const ds = document.documentElement.dataset;
+    if (S.mode === 'guest') S.themeOverride = true;
+    else if (S.mode === 'host' || S.mode === 'local') send({ t: 'theme', ui: ds.theme, board: ds.board });
+  }
+  function syncRoomTheme(t) {
+    if (S.mode !== 'guest' || S.themeOverride) return;
+    const ds = document.documentElement.dataset, changed = ds.theme !== t.ui || ds.board !== t.board;
+    applyTheme(t.ui, changed && S.themeSeen, false); applyBoard(t.board, false);
+    if (changed && S.themeSeen) toast('방장이 테마를 바꿨어요: ' + (THEMES[t.ui] || t.ui));
+    S.themeSeen = true;
+  }
+  function restoreOwnTheme() {
+    S.themeOverride = false; S.themeSeen = false;
+    applyTheme(store.get('chess-ui-theme'), true, false); applyBoard(store.get('chess-board'), false);
+  }
+  $('#ver').textContent = 'v' + VERSION;
+  applyTheme(store.get('chess-ui-theme'));
+  (function themeMenu() {
+    const pop = $('#themePop'), btn = $('#btnTheme');
+    const setOpen = on => { pop.hidden = !on; btn.setAttribute('aria-expanded', String(on)); };
+    btn.onclick = e => { e.stopPropagation(); setOpen(pop.hidden); };
+    document.querySelectorAll('.swatch').forEach(b => { b.onclick = e => { e.stopPropagation(); applyTheme(b.dataset.theme, true); userPickedTheme(); toast('테마: ' + THEMES[b.dataset.theme]); }; });
+    document.addEventListener('click', e => { if (!pop.hidden && !$('#dock').contains(e.target)) setOpen(false); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) setOpen(false); });
+  })();
 
   (function decorate() {
     $('#heroIcon').appendChild(pieceEl('N', 'w'));
