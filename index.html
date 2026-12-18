@@ -4,28 +4,77 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
 <title>친구와 체스</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- 로비 -->
-<main id="lobby" class="screen">
-  <div class="lobby-head">
-    <div class="checkstrip"></div>
-    <div class="pieces-row" aria-hidden="true">♜♞♝♛♚♝♞♜</div>
-    <h1>친구와 체스</h1>
-    <p class="sub">서버 없이 친구와 바로 연결되는 온라인 체스</p>
-    <div class="checkstrip"></div>
-  </div>
+<!-- ===== 기물 SVG 스프라이트 (직접 그린 플랫 스타일) ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="p-P" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <path d="M50 14 a13 13 0 1 1 -0.01 0 Z"/>
+      <path d="M39 44 H61 L57 51 Q67 59 67 77 H33 Q33 59 43 51 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/></g></symbol>
 
-  <section class="card">
+    <symbol id="p-R" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <path d="M26 14 H38 V24 H44 V14 H56 V24 H62 V14 H74 V38 L67 45 V67 L73 77 H27 L33 67 V45 L26 38 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/>
+      <path d="M33 45 H67" style="fill:none;stroke:var(--d);stroke-width:3"/></g></symbol>
+
+    <symbol id="p-N" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <path d="M29 77 C29 58 36 47 46 39 C41 39 36 42 31 46 L22 41 C22 32 32 21 44 17 L47 8 L55 15 C72 19 79 38 73 57 C70 66 73 71 73 77 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/>
+      <circle cx="53" cy="28" r="3" style="fill:var(--d);stroke:none"/>
+      <path d="M31 46 C37 46 41 43 44 39" style="fill:none;stroke:var(--d);stroke-width:3"/></g></symbol>
+
+    <symbol id="p-B" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <circle cx="50" cy="12" r="6"/>
+      <path d="M50 20 C68 32 70 47 61 57 H39 C30 47 32 32 50 20 Z"/>
+      <path d="M35 57 H65 L63 66 H37 Z"/>
+      <path d="M40 66 H60 L65 77 H35 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/>
+      <path d="M50 29 V43 M43 36 H57" style="fill:none;stroke:var(--d);stroke-width:3"/></g></symbol>
+
+    <symbol id="p-Q" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <circle cx="20" cy="30" r="5.5"/><circle cx="35" cy="21" r="5.5"/><circle cx="50" cy="17" r="5.5"/><circle cx="65" cy="21" r="5.5"/><circle cx="80" cy="30" r="5.5"/>
+      <path d="M20 35 L31 65 L37 28 L50 63 L63 28 L69 65 L80 35 L73 72 H27 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/>
+      <path d="M30 72 H70" style="fill:none;stroke:var(--d);stroke-width:3"/></g></symbol>
+
+    <symbol id="p-K" viewBox="0 0 100 100"><g style="fill:var(--f);stroke:var(--s);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round">
+      <path d="M46 4 H54 V12 H62 V20 H54 V27 H46 V20 H38 V12 H46 Z"/>
+      <path d="M50 27 C73 27 82 46 75 63 L71 72 H29 L25 63 C18 46 27 27 50 27 Z"/>
+      <path d="M25 90 V84 Q25 77 32 77 H68 Q75 77 75 84 V90 Z"/>
+      <path d="M32 55 H68" style="fill:none;stroke:var(--d);stroke-width:3"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="bgpieces" id="bgpieces" aria-hidden="true"></div>
+
+<!-- ===== 로비 ===== -->
+<main id="lobby" class="screen">
+  <header class="hero">
+    <div class="hero-icon" id="heroIcon" aria-hidden="true"></div>
+    <h1>친구와 체스</h1>
+    <p class="sub">설치도 서버도 없이, 링크 하나로 바로 한 판</p>
+  </header>
+
+  <section class="glass">
     <label for="name">내 이름</label>
     <input id="name" maxlength="16" placeholder="이름을 입력하세요" autocomplete="off">
   </section>
 
-  <section class="card">
-    <h2>방 만들기</h2>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="create" role="tab">방 만들기</button>
+    <button class="tab" data-tab="find" role="tab">방 찾기 <span id="roomCount" class="badge" hidden>0</span></button>
+    <button class="tab" data-tab="local" role="tab">로컬 대전</button>
+    <span class="tab-ink" id="tabInk"></span>
+  </nav>
+
+  <!-- 방 만들기 -->
+  <section id="tab-create" class="glass tabpanel">
     <div class="row">
       <div>
         <label for="optColor">내 색</label>
@@ -48,32 +97,50 @@
         </select>
       </div>
     </div>
-    <button id="btnCreate" class="primary">방 만들기</button>
+    <label class="check"><input type="checkbox" id="optPublic" checked> <span>‘방 찾기’에 공개 <small>(누구나 목록에서 입장 가능)</small></span></label>
+    <button id="btnCreate" class="primary big">방 만들기</button>
+    <p class="hint">비공개로 만들면 초대 링크나 방 코드를 아는 사람만 들어올 수 있어요.</p>
   </section>
 
-  <section class="card">
-    <h2>방 참가</h2>
-    <div class="row">
-      <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" style="text-transform:uppercase">
-      <button id="btnJoin" class="primary">참가</button>
+  <!-- 방 찾기 -->
+  <section id="tab-find" class="glass tabpanel" hidden>
+    <div class="findbar">
+      <div id="dirStatus" class="dirstatus"><span class="pulse"></span><span id="dirText">연결 중…</span></div>
+      <button id="btnRefresh" class="small ghost">새로고침</button>
+    </div>
+    <div id="roomList" class="roomlist"></div>
+    <div class="codejoin">
+      <label for="joinCode">방 코드로 입장</label>
+      <div class="row tight">
+        <input id="joinCode" maxlength="5" placeholder="방 코드 5자리" autocomplete="off" style="text-transform:uppercase">
+        <button id="btnJoin" class="primary">입장</button>
+      </div>
     </div>
   </section>
 
-  <section class="card">
-    <h2>한 기기에서 둘이 두기</h2>
-    <button id="btnLocal">로컬 대전 시작</button>
+  <!-- 로컬 -->
+  <section id="tab-local" class="glass tabpanel" hidden>
+    <p class="hint top">한 기기에서 번갈아 두는 모드예요. 네트워크가 필요 없어요.</p>
+    <label for="optTimeLocal">시간 (분+초 증가)</label>
+    <select id="optTimeLocal">
+      <option value="0+0" selected>무제한</option>
+      <option value="3+2">3+2 블리츠</option>
+      <option value="5+0">5+0 블리츠</option>
+      <option value="10+0">10+0 래피드</option>
+    </select>
+    <button id="btnLocal" class="primary big" style="margin-top:12px">로컬 대전 시작</button>
   </section>
 
   <p id="lobbyMsg" class="msg" role="alert"></p>
-  <p class="foot">방을 만든 사람의 브라우저가 서버 역할을 합니다. 방장이 탭을 닫으면 게임이 끝나니 닫지 마세요.</p>
+  <p class="foot">방을 만든 사람의 브라우저가 서버 역할을 해요. 방장이 탭을 닫으면 게임이 끝납니다.</p>
 </main>
 
-<!-- 게임 -->
+<!-- ===== 게임 ===== -->
 <main id="game" class="screen" hidden>
   <header class="topbar">
-    <div class="room">방 코드 <b id="roomCode">-----</b></div>
+    <div class="room"><span class="room-l">ROOM</span> <b id="roomCode">-----</b></div>
     <div class="topbtns">
-      <button id="btnCopy" class="small">초대 링크 복사</button>
+      <button id="btnCopy" class="small ghost">초대 링크 복사</button>
       <button id="btnLeave" class="small danger">나가기</button>
     </div>
   </header>
@@ -96,10 +163,10 @@
       <div class="movesbox">
         <div id="moves"></div>
         <div class="nav">
-          <button id="nFirst" class="small" title="처음">⏮</button>
-          <button id="nPrev" class="small" title="이전 (←)">◀</button>
-          <button id="nNext" class="small" title="다음 (→)">▶</button>
-          <button id="nLast" class="small" title="현재">⏭</button>
+          <button id="nFirst" class="small ghost" title="처음">⏮</button>
+          <button id="nPrev" class="small ghost" title="이전 (←)">◀</button>
+          <button id="nNext" class="small ghost" title="다음 (→)">▶</button>
+          <button id="nLast" class="small ghost" title="현재">⏭</button>
         </div>
       </div>
 
@@ -107,8 +174,9 @@
         <button id="aDraw" class="small">무승부 제안</button>
         <button id="aTake" class="small">무르기 요청</button>
         <button id="aResign" class="small danger">기권</button>
-        <button id="aFlip" class="small">판 뒤집기</button>
-        <button id="aSound" class="small">소리 켬</button>
+        <button id="aFlip" class="small ghost">판 뒤집기</button>
+        <button id="aTheme" class="small ghost">보드 색</button>
+        <button id="aSound" class="small ghost">소리 켬</button>
         <button id="aClaim3" class="small gold" hidden>3회 동형 무승부 선언</button>
         <button id="aClaim50" class="small gold" hidden>50수 무승부 선언</button>
         <button id="aRematch" class="small primary" hidden>다시 하기</button>
@@ -117,14 +185,15 @@
       <div class="chat" id="chatBox">
         <div id="chatLog"></div>
         <form id="chatForm">
-          <input id="chatInput" maxlength="200" placeholder="채팅" autocomplete="off">
-          <button class="small">전송</button>
+          <input id="chatInput" maxlength="200" placeholder="메시지 입력" autocomplete="off">
+          <button class="small primary">전송</button>
         </form>
       </div>
     </aside>
   </div>
 </main>
 
+<div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
